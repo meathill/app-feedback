@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as routeModule from './route';
 import { POST } from './route';
 
 // Mock getCloudflareContext
@@ -135,5 +136,15 @@ describe('POST /api/feedbacks', () => {
         body: expect.stringContaining('Reasons: not-working, too-slow'),
       }),
     );
+  });
+});
+
+describe('公开路由只保留 POST + OPTIONS', () => {
+  it('不导出 GET / PATCH / DELETE', () => {
+    expect('GET' in routeModule).toBe(false);
+    expect('PATCH' in routeModule).toBe(false);
+    expect('DELETE' in routeModule).toBe(false);
+    expect(routeModule.POST).toBeTypeOf('function');
+    expect(routeModule.OPTIONS).toBeTypeOf('function');
   });
 });

@@ -19,6 +19,10 @@
       "database_id": "ac7ef8c1-54bd-4a36-bc09-e655ded9d690"
     }
   ],
+  // #99：workers.dev / preview URL 会绕过 custom domain 上配置的 Cloudflare Access，必须关闭
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "feedback.meathill.com", "custom_domain": true }],
   "observability": {
     "enabled": false
   },

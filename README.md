@@ -76,7 +76,9 @@ NEXT_PUBLIC_SITE_URL=https://feedback.meathill.com pnpm deploy
 
 ## 📚 API 文档
 
-### 提交反馈
+公开 API 只有一个：`POST /api/feedbacks`（提交反馈，含 CORS，供应用内调用）。其余管理接口（列表、改状态、批量操作、翻译、统计）全部位于 `/admin/api/*`，与管理后台一起由 Cloudflare Access 保护，不对外开放。
+
+### 提交反馈（公开）
 
 - **URL**: `/api/feedbacks`
 - **Method**: `POST`
@@ -104,3 +106,11 @@ NEXT_PUBLIC_SITE_URL=https://feedback.meathill.com pnpm deploy
 ## 🔒 管理后台安全
 
 我们推荐配合 **Cloudflare Zero Trust** 来保护您的 `/admin` 路由。您可以配置访问策略，仅允许特定的邮箱或 GitHub 账号访问管理页面，无需自己编写复杂的登录认证逻辑。
+
+Access 应用必须覆盖 `feedback.meathill.com/admin`（含子路径），管理 API `/admin/api/*` 依赖同一应用保护，里面包含反馈的联系方式、设备信息等 PII。配置后用以下命令验证生效（应返回 302 跳转到 `*.cloudflareaccess.com`）：
+
+```bash
+curl -sI https://feedback.meathill.com/admin
+```
+
+另外请保持 `wrangler.jsonc` 中 `workers_dev` / `preview_urls` 为 `false`，否则 `*.workers.dev` 入口会绕过 Access。

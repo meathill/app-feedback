@@ -124,7 +124,7 @@ describe('feedback-store 拉取与更新', () => {
 
     expect(mockFetch).toHaveBeenNthCalledWith(
       1,
-      '/api/feedbacks/7',
+      '/admin/api/feedbacks/7',
       expect.objectContaining({
         method: 'PATCH',
         body: JSON.stringify({ status: 'processed' }),
@@ -157,7 +157,7 @@ describe('feedback-store 拉取与更新', () => {
 
     await useFeedbackStore.getState().translateFeedback(1);
 
-    expect(mockFetch).toHaveBeenCalledWith('/api/feedbacks/1/translate', { method: 'POST' });
+    expect(mockFetch).toHaveBeenCalledWith('/admin/api/feedbacks/1/translate', { method: 'POST' });
     expect(useFeedbackStore.getState().feedbacks[0].contentEn).toBe('Hello');
   });
 });

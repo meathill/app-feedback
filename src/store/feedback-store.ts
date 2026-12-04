@@ -40,7 +40,7 @@ interface FeedbackPatch {
 }
 
 async function patchFeedback(id: number, patch: FeedbackPatch, errorMessage: string): Promise<void> {
-  const res = await fetch(`/api/feedbacks/${id}`, {
+  const res = await fetch(`/admin/api/feedbacks/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(patch),
@@ -75,7 +75,7 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
       if (filterStatus) params.set('status', filterStatus);
       if (filterTag) params.set('tag', filterTag);
 
-      const res = await fetch(`/api/feedbacks?${params}`);
+      const res = await fetch(`/admin/api/feedbacks?${params}`);
       if (!res.ok) throw new Error('Failed to fetch feedbacks');
 
       const json = (await res.json()) as {
@@ -160,7 +160,7 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
 
     try {
       set({ loading: true, error: null });
-      const res = await fetch('/api/feedbacks/batch', {
+      const res = await fetch('/admin/api/feedbacks/batch', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids, status }),
@@ -177,7 +177,7 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
 
   async deleteFeedback(id: number) {
     try {
-      const res = await fetch(`/api/feedbacks/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/admin/api/feedbacks/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete feedback');
       await get().fetchFeedbacks();
     } catch (error) {
@@ -205,7 +205,7 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
 
   async translateFeedback(id: number) {
     try {
-      const res = await fetch(`/api/feedbacks/${id}/translate`, { method: 'POST' });
+      const res = await fetch(`/admin/api/feedbacks/${id}/translate`, { method: 'POST' });
       if (!res.ok) {
         const json = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(json.error || 'Failed to translate feedback');
