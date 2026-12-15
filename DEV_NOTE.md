@@ -31,7 +31,7 @@
 
 - D1 `feedbacks` 表，迁移在 `migrations/`，本地用 `db:migrate:local`，线上用 `db:migrate`。
 - `tags` 存 JSON 字符串；按 tag 过滤用 `EXISTS (SELECT 1 FROM json_each(tags) ...)`。
-- 删除是软删除（`status='deleted'`），GET 默认排除 `deleted`。
+- 删除是软删除（`status='deleted'`），列表、详情和更新均排除已删除记录。批量更新用 `json_each(?)` 绑定 ID 数组，避免 100 个 ID 加状态超过 D1 的 100 参数上限。
 - `GET /admin/api/stats/tag-counts` 是给 x-downloader 的 stats-worker 用的聚合计数端点，只返回 `{appId, date, count}`，不含正文/contact/deviceInfo。它通过 service binding 调用、不经过 zone，绕过 Access 是有意为之；正因为如此，响应里绝不能带任何明细字段（#99）。
 - `wrangler.jsonc` 里 `workers_dev` / `preview_urls` 保持 `false`：`*.workers.dev` 和 preview URL 不走 custom domain，会绕过其上配置的 Access（#99）。
 - `CORS_HEADERS` 在 middleware 与公开 `feedbacks/route.ts` 各有一份、`VALID_STATUSES` 在 `(admin)/admin/api/feedbacks/` 的 `[id]` 与 `batch` 两处路由各有一份——都是两次，不抽取（三次才抽）。

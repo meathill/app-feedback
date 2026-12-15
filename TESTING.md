@@ -20,3 +20,7 @@ pnpm test --watch
 
 ## Coverage
 Ensure core logic, especially API routes and data transformations, are covered.
+
+## MCP 集成测试
+
+用 `pnpm test mcp/server.test.ts` 启动真实 stdio 客户端和服务端进程。测试会在 127.0.0.1 的随机端口模拟管理 API，使用虚构凭据，不需要线上访问权限。线上验收仅调用列表、普通详情和标签统计。翻译会写入数据库，不用于只读验收。

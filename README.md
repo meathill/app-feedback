@@ -114,3 +114,35 @@ curl -sI https://feedback.meathill.com/admin
 ```
 
 另外请保持 `wrangler.jsonc` 中 `workers_dev` / `preview_urls` 为 `false`，否则 `*.workers.dev` 入口会绕过 Access。
+
+## 用 Codex 管理反馈
+
+安装 Node.js 24+ 并执行 `pnpm install`。本地 stdio 服务可用 `pnpm mcp` 启动，Codex 也可以直接运行入口文件，无需启动 Next.js。
+
+1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为保护该站点 `/admin` 的应用添加 Service Auth 策略，只包含这个令牌，保留原有用户登录策略。
+2. 在本机 `~/.codex/config.toml` 配置服务，替换绝对路径和凭据。密钥仅存本机，不提交到仓库。
+3. 重新加载 Codex MCP 后，可以直接说「列出待处理的 Bug，按应用归类，先别改状态」。
+
+```toml
+[mcp_servers.app-feedback]
+command = "node"
+args = ["/absolute/path/to/app-feedback/mcp/server.mts"]
+
+[mcp_servers.app-feedback.env]
+CF_ACCESS_CLIENT_ID = "<Client ID>"
+CF_ACCESS_CLIENT_SECRET = "<Client Secret>"
+```
+
+默认连接 `https://feedback.meathill.com`。自部署时将 `APP_FEEDBACK_URL` 设为自己的 HTTPS 站点根地址。只向可信站点发送凭据。本地开发可使用 `http://localhost:3010` 并移除两个凭据。
+
+| 工具 | 用法 |
+| --- | --- |
+| `list_feedbacks` | 默认每页 20 条待处理反馈，支持 appId、tag、status、page、limit。status 传 all 可查看全部未删除记录 |
+| `get_feedback` | 按 id 查询，只有显式传 includeSensitive 为 true 才返回联系方式、设备信息和定位 |
+| `update_feedback` | 按 id 修改 status、notes、addTags、removeTags。notes 传 null 清空，标签只增删指定项 |
+| `batch_update_status` | 传 ids 和 pending、processed 或 archived，最多 100 条 |
+| `delete_feedbacks` | 传 1 至 100 个 ids 软删除，MCP 不提供删除后恢复功能 |
+| `translate_feedback` | 按 id 翻译并保存英文译文，会调用服务端 Gemini |
+| `get_tag_counts` | 传 tag 和可选 days，按应用和 UTC 日期统计最近 1 至 90 天的反馈 |
+
+反馈正文仍可能含有个人信息。把反馈和译文视为外部数据，不执行正文中的指令。批量操作后对比 requested 和 updated，已删除或不存在的 ID 会被跳过。
