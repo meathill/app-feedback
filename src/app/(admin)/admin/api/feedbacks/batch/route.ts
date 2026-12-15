@@ -15,7 +15,7 @@ function normalizeIds(ids: unknown): number[] | null {
 
   const uniqueIds = new Set<number>();
   for (const id of ids) {
-    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) return null;
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null;
     uniqueIds.add(id);
   }
 
@@ -44,9 +44,11 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const placeholders = ids.map(() => '?').join(', ');
-    const result = await env.DB.prepare(`UPDATE feedbacks SET status = ? WHERE id IN (${placeholders})`)
-      .bind(body.status, ...ids)
+    // D1 每条 SQL 最多绑定 100 个参数，状态和整组 ID 各占一个。
+    const result = await env.DB.prepare(
+      "UPDATE feedbacks SET status = ? WHERE status != 'deleted' AND id IN (SELECT value FROM json_each(?))",
+    )
+      .bind(body.status, JSON.stringify(ids))
       .run();
 
     return NextResponse.json({ success: true, updated: result.meta.changes ?? 0 });

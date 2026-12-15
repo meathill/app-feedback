@@ -10,6 +10,42 @@ interface PatchBody {
   tags?: string[];
 }
 
+interface FeedbackRow {
+  tags: string | null;
+  deviceInfo: string | null;
+  location: string | null;
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const feedbackId = Number(id);
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(feedbackId)) {
+    return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
+  }
+
+  const { env } = await getCloudflareContext();
+  try {
+    const row = await env.DB.prepare(
+      `SELECT id, app_id AS appId, version, content, content_en AS contentEn, contact,
+              device_info AS deviceInfo, location, status, notes, tags, created_at AS createdAt
+       FROM feedbacks WHERE id = ? AND status != 'deleted'`,
+    )
+      .bind(feedbackId)
+      .first<FeedbackRow>();
+    if (!row) return NextResponse.json({ error: 'Feedback not found' }, { status: 404 });
+
+    return NextResponse.json({
+      ...row,
+      tags: JSON.parse(row.tags ?? '[]'),
+      deviceInfo: row.deviceInfo ? JSON.parse(row.deviceInfo) : null,
+      location: row.location ? JSON.parse(row.location) : null,
+    });
+  } catch (error) {
+    console.error('Error fetching feedback:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const feedbackId = parseInt(id);
@@ -53,7 +89,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     values.push(feedbackId);
-    const sql = `UPDATE feedbacks SET ${updates.join(', ')} WHERE id = ?`;
+    const sql = `UPDATE feedbacks SET ${updates.join(', ')} WHERE id = ? AND status != 'deleted'`;
     const result = await env.DB.prepare(sql)
       .bind(...values)
       .run();
