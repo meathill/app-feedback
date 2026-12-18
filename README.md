@@ -107,7 +107,7 @@ NEXT_PUBLIC_SITE_URL=https://feedback.meathill.com pnpm deploy
 
 我们推荐配合 **Cloudflare Zero Trust** 来保护您的 `/admin` 路由。您可以配置访问策略，仅允许特定的邮箱或 GitHub 账号访问管理页面，无需自己编写复杂的登录认证逻辑。
 
-Access 应用必须覆盖 `feedback.meathill.com/admin`（含子路径），管理 API `/admin/api/*` 依赖同一应用保护，里面包含反馈的联系方式、设备信息等 PII。配置后用以下命令验证生效（应返回 302 跳转到 `*.cloudflareaccess.com`）：
+Access 应用必须覆盖 `feedback.meathill.com/admin`（含子路径），除下文单独保护的 MCP 路径外，管理 API `/admin/api/*` 依赖同一应用保护，里面包含反馈的联系方式、设备信息等 PII。配置后用以下命令验证生效（应返回 302 跳转到 `*.cloudflareaccess.com`）：
 
 ```bash
 curl -sI https://feedback.meathill.com/admin
@@ -117,23 +117,22 @@ curl -sI https://feedback.meathill.com/admin
 
 ## 用 Codex 管理反馈
 
-安装 Node.js 24+ 并执行 `pnpm install`。本地 stdio 服务可用 `pnpm mcp` 启动，Codex 也可以直接运行入口文件，无需启动 Next.js。
+远程 MCP 随站点部署到 Cloudflare Workers。支持 Streamable HTTP 的客户端可直接连接 `https://feedback.meathill.com/admin/api/mcp`，本机无需安装项目依赖。
 
-1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为本站 `/admin/api/mcp` 单独创建自托管应用，使用 Service Auth 策略且只包含这个令牌。保留原有 `/admin` 登录策略，避免给共用的其他站点授权。
-2. 在本机 `~/.codex/config.toml` 配置服务，替换绝对路径和凭据。密钥仅存本机，不提交到仓库。
+1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为本站 `/admin/api/mcp` 及其子路径单独创建自托管应用，使用 Service Auth 策略且只包含这个令牌。保留原有 `/admin` 登录策略，避免给共用的其他站点授权。
+2. 在本机 `~/.codex/config.toml` 中配置以下内容，替换站点地址和凭据。已有同名 stdio 配置时替换整个条目，移除旧的 command、args 和 env。密钥仅保存在自己的客户端，不提交到仓库。
 3. 重新加载 Codex MCP 后，可以直接说「列出待处理的 Bug，按应用归类，先别改状态」。
 
 ```toml
 [mcp_servers.app-feedback]
-command = "node"
-args = ["/absolute/path/to/app-feedback/mcp/server.mts"]
+url = "https://feedback.meathill.com/admin/api/mcp"
 
-[mcp_servers.app-feedback.env]
-CF_ACCESS_CLIENT_ID = "<Client ID>"
-CF_ACCESS_CLIENT_SECRET = "<Client Secret>"
+[mcp_servers.app-feedback.http_headers]
+CF-Access-Client-Id = "<Client ID>"
+CF-Access-Client-Secret = "<Client Secret>"
 ```
 
-默认连接 `https://feedback.meathill.com`。自部署时将 `APP_FEEDBACK_URL` 设为自己的 HTTPS 站点根地址。只向可信站点发送凭据。本地开发可使用 `http://localhost:3010` 并移除两个凭据。
+仅支持 stdio 的客户端仍可使用 Node.js 24+，安装项目依赖后运行 `pnpm mcp`。此模式从环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET` 读取凭据，默认访问 `https://feedback.meathill.com`。自部署时将 `APP_FEEDBACK_URL` 设为可信的 HTTPS 站点根地址，本地开发可使用 `http://localhost:3010` 并移除两个凭据。
 
 | 工具 | 用法 |
 | --- | --- |
