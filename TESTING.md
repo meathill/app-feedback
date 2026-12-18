@@ -23,4 +23,6 @@ Ensure core logic, especially API routes and data transformations, are covered.
 
 ## MCP 集成测试
 
-用 `pnpm test mcp/server.test.ts` 启动真实 stdio 客户端和服务端进程。测试会在 127.0.0.1 的随机端口模拟管理 API，使用虚构凭据，不需要线上访问权限。用 `pnpm test admin/api/mcp/route.test.ts` 验证远程 Streamable HTTP 握手、工具调用和 Origin 校验。线上验收先确认无令牌 POST 被 Access 拒绝，再用 HTTP 客户端列出工具，仅调用列表、普通详情和标签统计。翻译会写入数据库，不用于只读验收。
+用 `pnpm test admin/api/mcp/route.test.ts` 验证 2026-07-28 服务发现、无握手调用、七个工具、Origin 和请求头校验。测试使用官方 v2 客户端并固定协议版本，D1 和 Gemini 均为模拟。旧握手和旧版工具调用必须在访问数据库前被拒绝。
+
+线上验收确认匿名 POST 返回 403、旧版握手返回 400、新版能列出七个工具。仅调用列表、普通详情和标签统计。翻译会写入数据库，不用于只读验收。

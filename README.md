@@ -117,10 +117,10 @@ curl -sI https://feedback.meathill.com/admin
 
 ## 用 Codex 管理反馈
 
-远程 MCP 随站点部署到 Cloudflare Workers。支持 Streamable HTTP 的客户端可直接连接 `https://feedback.meathill.com/admin/api/mcp`，本机无需安装项目依赖。
+远程 MCP 随站点部署到 Cloudflare Workers。仅支持 [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 的无状态 Streamable HTTP。客户端可直接连接 `https://feedback.meathill.com/admin/api/mcp`，本机无需安装项目依赖。
 
 1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为本站 `/admin/api/mcp` 及其子路径单独创建自托管应用，使用 Service Auth 策略且只包含这个令牌。保留原有 `/admin` 登录策略，避免给共用的其他站点授权。
-2. 在本机 `~/.codex/config.toml` 中配置以下内容，替换站点地址和凭据。已有同名 stdio 配置时替换整个条目，移除旧的 command、args 和 env。密钥仅保存在自己的客户端，不提交到仓库。
+2. 在本机 `~/.codex/config.toml` 中配置以下内容，替换站点地址和凭据。若 Codex 默认使用旧握手，请在已有的 `[features]` 下设置 `mcp_2026_07_28 = true`。这是全局实验开关，会影响所有 MCP 的协议探测。密钥仅保存在自己的客户端，不提交到仓库。
 3. 重新加载 Codex MCP 后，可以直接说「列出待处理的 Bug，按应用归类，先别改状态」。
 
 ```toml
@@ -132,7 +132,7 @@ CF-Access-Client-Id = "<Client ID>"
 CF-Access-Client-Secret = "<Client Secret>"
 ```
 
-仅支持 stdio 的客户端仍可使用 Node.js 24+，安装项目依赖后运行 `pnpm mcp`。此模式从环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET` 读取凭据，默认访问 `https://feedback.meathill.com`。自部署时将 `APP_FEEDBACK_URL` 设为可信的 HTTPS 站点根地址，本地开发可使用 `http://localhost:3010` 并移除两个凭据。
+客户端通过 `server/discover` 查询能力，也可直接调用 `tools/list` 和 `tools/call`。旧版 `initialize` 握手会被拒绝。
 
 | 工具 | 用法 |
 | --- | --- |

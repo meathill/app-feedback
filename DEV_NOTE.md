@@ -34,7 +34,7 @@
 - 删除是软删除（`status='deleted'`），列表、详情和更新均排除已删除记录。批量更新用 `json_each(?)` 绑定 ID 数组，避免 100 个 ID 加状态超过 D1 的 100 参数上限。
 - `GET /admin/api/stats/tag-counts` 是给 x-downloader 的 stats-worker 用的聚合计数端点，只返回 `{appId, date, count}`，不含正文/contact/deviceInfo。它通过 service binding 调用、不经过 zone，绕过 Access 是有意为之；正因为如此，响应里绝不能带任何明细字段（#99）。
 - `wrangler.jsonc` 里 `workers_dev` / `preview_urls` 保持 `false`：`*.workers.dev` 和 preview URL 不走 custom domain，会绕过其上配置的 Access（#99）。
-- `/admin/api/mcp` 用独立 Access 应用保护，根路径接受无状态 Streamable HTTP POST，每次请求创建独立的 MCP 服务和传输实例，直接调用管理路由。子路径为 stdio 兼容入口提供 REST 接口。现有 `/admin` 应用与其他站点共享，不能直接给该应用添加 MCP 令牌。
+- `/admin/api/mcp` 用独立 Access 应用保护，仅接受 2026-07-28 的无状态 Streamable HTTP POST，直接调用管理路由。SDK v2 默认仍可接受旧协议，因此服务端明确设置 `legacy: 'reject'`，客户端测试固定协议版本。现有 `/admin` 应用与其他站点共享，不能直接给该应用添加 MCP 令牌。
 - `CORS_HEADERS` 在 middleware 与公开 `feedbacks/route.ts` 各有一份、`VALID_STATUSES` 在 `(admin)/admin/api/feedbacks/` 的 `[id]` 与 `batch` 两处路由各有一份——都是两次，不抽取（三次才抽）。
 
 ## AI 翻译

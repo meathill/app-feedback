@@ -1,11 +1,11 @@
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { NextRequest } from 'next/server';
-import { createFeedbackServer, type FeedbackApi } from '@/lib/feedback-mcp.mts';
-import { GET as list } from './feedbacks/route';
-import { GET as get, PATCH as update } from './feedbacks/[id]/route';
-import { PATCH as batch } from './feedbacks/batch/route';
-import { POST as translate } from './feedbacks/[id]/translate/route';
-import { GET as counts } from './stats/tag-counts/route';
+import { createFeedbackServer, type FeedbackApi } from '@/lib/feedback-mcp';
+import { GET as list } from '../feedbacks/route';
+import { GET as get, PATCH as update } from '../feedbacks/[id]/route';
+import { PATCH as batch } from '../feedbacks/batch/route';
+import { POST as translate } from '../feedbacks/[id]/translate/route';
+import { GET as counts } from '../stats/tag-counts/route';
 
 // 直接调用已有处理函数，避免 Worker 回请求本站或持有 Access 令牌。
 function createApi(endpoint: string): FeedbackApi {
@@ -37,22 +37,15 @@ function createApi(endpoint: string): FeedbackApi {
   };
 }
 
+const handler = createMcpHandler(({ requestInfo }) => createFeedbackServer(createApi(requestInfo!.url)), {
+  legacy: 'reject',
+});
+
 export async function POST(request: Request) {
   const origin = request.headers.get('Origin');
   if (origin !== null && origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return new Response(null, { status: 403 });
   }
 
-  // 每次请求独立处理，连接不依赖同一个 Worker 实例。
-  const server = createFeedbackServer(createApi(request.url));
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  try {
-    await server.connect(transport);
-    return await transport.handleRequest(request);
-  } finally {
-    await server.close();
-  }
+  return handler.fetch(request);
 }
