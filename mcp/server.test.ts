@@ -42,13 +42,13 @@ const api = createServer(async (req, res) => {
   }
   res.setHeader('content-type', 'application/json');
   if (url.endsWith('/11')) res.end('test-secret');
-  else if (url.startsWith('/admin/api/feedbacks?'))
+  else if (url.startsWith('/admin/api/mcp/feedbacks?'))
     res.end(JSON.stringify({ data: [feedback], apps: ['demo'], page: 1, total: 1, totalPages: 1 }));
-  else if (url === '/admin/api/feedbacks/7' && req.method === 'GET') res.end(JSON.stringify(feedback));
-  else if (url === '/admin/api/feedbacks/7' && req.method === 'PATCH') res.end(JSON.stringify({ success: true }));
-  else if (url === '/admin/api/feedbacks/batch') res.end(JSON.stringify({ success: true, updated: 1 }));
-  else if (url === '/admin/api/feedbacks/7/translate') res.end(JSON.stringify({ id: 7, contentEn: 'Translated' }));
-  else if (url.startsWith('/admin/api/stats/tag-counts?'))
+  else if (url === '/admin/api/mcp/feedbacks/7' && req.method === 'GET') res.end(JSON.stringify(feedback));
+  else if (url === '/admin/api/mcp/feedbacks/7' && req.method === 'PATCH') res.end(JSON.stringify({ success: true }));
+  else if (url === '/admin/api/mcp/feedbacks/batch') res.end(JSON.stringify({ success: true, updated: 1 }));
+  else if (url === '/admin/api/mcp/feedbacks/7/translate') res.end(JSON.stringify({ id: 7, contentEn: 'Translated' }));
+  else if (url.startsWith('/admin/api/mcp/stats/tag-counts?'))
     res.end(JSON.stringify({ tag: 'bug', days: 7, buckets: [{ appId: 'demo', date: '2026-01-02', count: 2 }] }));
   else res.writeHead(404).end('{}');
 });
@@ -134,7 +134,7 @@ it('单次修改状态及备注，增删指定标签保留其余标签', async (
 
 it('只写备注无需加载详情', async () => {
   await call('update_feedback', { id: 7, notes: '已确认' });
-  expect(calls).toEqual([{ url: '/admin/api/feedbacks/7', method: 'PATCH', body: { notes: '已确认' } }]);
+  expect(calls).toEqual([{ url: '/admin/api/mcp/feedbacks/7', method: 'PATCH', body: { notes: '已确认' } }]);
 });
 
 it('批量去重，报告实际数量，单条和批量删除走软删除', async () => {
@@ -144,7 +144,7 @@ it('批量去重，报告实际数量，单条和批量删除走软删除', asyn
   for (const ids of [[7], [7, 11]]) {
     await call('delete_feedbacks', { ids });
     expect(calls.at(-1)).toEqual({
-      url: '/admin/api/feedbacks/batch',
+      url: '/admin/api/mcp/feedbacks/batch',
       method: 'PATCH',
       body: { ids, status: 'deleted' },
     });

@@ -119,7 +119,7 @@ curl -sI https://feedback.meathill.com/admin
 
 安装 Node.js 24+ 并执行 `pnpm install`。本地 stdio 服务可用 `pnpm mcp` 启动，Codex 也可以直接运行入口文件，无需启动 Next.js。
 
-1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为保护该站点 `/admin` 的应用添加 Service Auth 策略，只包含这个令牌，保留原有用户登录策略。
+1. 在 Cloudflare Access 创建[专用服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，为本站 `/admin/api/mcp` 单独创建自托管应用，使用 Service Auth 策略且只包含这个令牌。保留原有 `/admin` 登录策略，避免给共用的其他站点授权。
 2. 在本机 `~/.codex/config.toml` 配置服务，替换绝对路径和凭据。密钥仅存本机，不提交到仓库。
 3. 重新加载 Codex MCP 后，可以直接说「列出待处理的 Bug，按应用归类，先别改状态」。
 

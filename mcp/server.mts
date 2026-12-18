@@ -46,7 +46,7 @@ async function request<T>(
   { query, method = 'GET', body }: RequestOptions = {},
 ): Promise<T> {
   const { APP_FEEDBACK_URL, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
-  const url = new URL('/admin/api/' + path, APP_FEEDBACK_URL || 'https://feedback.meathill.com');
+  const url = new URL('/admin/api/mcp/' + path, APP_FEEDBACK_URL || 'https://feedback.meathill.com');
   const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (url.protocol !== 'https:' && !(isLocal && url.protocol === 'http:'))
     throw new Error('APP_FEEDBACK_URL 必须使用 HTTPS，回环地址允许 HTTP。');
